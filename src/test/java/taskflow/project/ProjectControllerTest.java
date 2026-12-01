@@ -58,7 +58,7 @@ public class ProjectControllerTest {
         projectRepository.save(new Project("Project", "Description", user));
         LoginResponse loginResponse = authenticationService.login(new LoginRequest("test@test.ru", "password123"));
 
-        mockMvc.perform(get("/api/v1/projects/users").contentType(MediaType.APPLICATION_JSON).header("Authorization", "Bearer " + loginResponse.token())).andExpect(status().isOk());
+        mockMvc.perform(get("/api/v1/projects").contentType(MediaType.APPLICATION_JSON).header("Authorization", "Bearer " + loginResponse.token())).andExpect(status().isOk());
     }
 
     @Test
@@ -67,7 +67,7 @@ public class ProjectControllerTest {
         User user = userRepository.save(new User("test@test.ru", "test", passEn));
         projectRepository.save(new Project("Project", "Description", user));
 
-        mockMvc.perform(get("/api/v1/projects/users").contentType(MediaType.APPLICATION_JSON)).andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/v1/projects").contentType(MediaType.APPLICATION_JSON)).andExpect(status().isForbidden());
     }
 
     @Test
