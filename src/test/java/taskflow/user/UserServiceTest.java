@@ -23,12 +23,11 @@ public class UserServiceTest {
     private PasswordEncoder passwordEncoder;
 
     @Test
-    void shouldCreateUserAndReturnUserResponse() {
+    void shouldCreateUser() {
         CreateUserRequest request = new CreateUserRequest("test1@example.com", "testuser", "password123");
-        UserResponse response = userService.create(request);
+        userService.create(request);
 
         assertThat(userRepository.existsByEmail("test1@example.com")).isTrue();
-        assertThat(request.username()).isEqualTo(response.username());
     }
 
     @Test
@@ -52,23 +51,25 @@ public class UserServiceTest {
     }
 
     @Test
-    void findByIdShouldReturnUserResponseIfUserExists() {
-        UserResponse expectedResponse = userService.create(new CreateUserRequest("test1@example.com", "testuser", "password123"));
-        UserResponse receivedResponse = userService.findById(expectedResponse.id());
+    void findByIdShouldReturnUserIfUserExists() {
+        User expectedUser = userService.create(new CreateUserRequest("test1@example.com", "testuser", "password123"));
 
-        assertThat(expectedResponse.email()).isEqualTo(receivedResponse.email());
+        User receivedUser = userService.findById(expectedUser.getId(), expectedUser);
+
+        assertThat(expectedUser.getEmail()).isEqualTo(receivedUser.getEmail());
+        assertThat(passwordEncoder.matches("password123", receivedUser.getPasswordHash())).isTrue();
     }
 
     @Test
     void findByIdShouldThrowUserNotFoundExceptionIfUserNotExists() {
-        UserNotFoundException ex = assertThrows(UserNotFoundException.class, () -> userService.findById(123L));
+        User user = new User("test1@example.com", "testuser", "password123", Role.ADMIN);
+        UserNotFoundException ex = assertThrows(UserNotFoundException.class, () -> userService.findById(123L, user));
         assertThat(ex.getMessage()).isEqualTo("User not found with id: " + 123L);
     }
 
     @Test
     void shouldSaveInStoreHashNotText() {
-        userService.create(new CreateUserRequest("email@test.ru", "test", "password123"));
-        User user = userRepository.findByEmail("email@test.ru").orElseThrow();
+        User user = userService.create(new CreateUserRequest("test1@example.com", "testuser", "password123"));
 
         assertThat(user.getPasswordHash()).isNotEqualTo("password123");
         assertThat(user.getPasswordHash()).startsWith("$2a$");

@@ -32,15 +32,14 @@ public class UserControllerTest {
     private PasswordEncoder passwordEncoder;
 
     @Test
-    void create_returnStatus200IfUserCreated() throws Exception {
-        CreateUserRequest userRequest = new CreateUserRequest("test@test.ru", "test", "password123");
+    void create_returnStatus201IfUserCreated() throws Exception {
         mockMvc.perform(post("/api/v1/users").contentType(MediaType.APPLICATION_JSON).content("{\"email\":\"test@test.ru\",\"username\":\"test\",\"password\":\"password123\"}")).andExpect(status().isCreated());
     }
 
     @Test
     void findById_shouldReturnIdIfMatchesWithOwn() throws Exception {
-        UserResponse response = userService.create(new CreateUserRequest("test@test.ru", "test", "password123"));
-        Long userId = response.id();
+        User user = userService.create(new CreateUserRequest("test@test.ru", "test", "password123"));
+        Long userId = user.getId();
         LoginResponse loginResponse = authenticationService.login(new LoginRequest("test@test.ru", "password123"));
 
         mockMvc.perform(get("/api/v1/users/{id}", userId).header("Authorization", "Bearer " + loginResponse.token())).andExpect(status().isOk());
@@ -48,7 +47,7 @@ public class UserControllerTest {
 
     @Test
     void findById_returnStatus403IfFindAlienId() throws Exception {
-        UserResponse response = userService.create(new CreateUserRequest("test@test.ru", "test", "password123"));
+        User user = userService.create(new CreateUserRequest("test@test.ru", "test", "password123"));
         Long alienId = 9999L;
         LoginResponse loginResponse = authenticationService.login(new LoginRequest("test@test.ru", "password123"));
 
@@ -102,7 +101,7 @@ public class UserControllerTest {
     }
 
     @Test
-    void delete_returnStatus401IfNoToken() throws Exception {
+    void delete_returnStatus403IfNoToken() throws Exception {
         String encodePassword = passwordEncoder.encode("password123");
         userRepository.save(new User("test@test.ru", "test", encodePassword, Role.ADMIN));
         String encodePasswordOtherUser = passwordEncoder.encode("password123");

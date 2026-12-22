@@ -1,5 +1,6 @@
 package taskflow.user;
 
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import taskflow.infrastructure.exception.EmailAlreadyExistsException;
@@ -17,7 +18,7 @@ public class UserService {
         this.passwordEncoder = passwordEncoder;
     }
 
-    public UserResponse create(CreateUserRequest request) {
+    public User create(CreateUserRequest request) {
         String email = request.email();
         String username = request.username();
         String passwordHash = passwordEncoder.encode(request.password());
@@ -28,17 +29,27 @@ public class UserService {
             throw new UsernameAlreadyExistsException("Username taken");
         }
         User user = new User(email, username, passwordHash);
-        userRepository.save(user);
-        return new UserResponse(user.getId(), user.getEmail(), user.getUsername(), user.getCreatedAt());
+        return userRepository.save(user);
     }
 
-    public UserResponse findById(Long id) {
-        User user = userRepository.findById(id)
+    public User findById(Long id, User currentUser) {
+        if (!isAdmin(currentUser)) {
+            if (!(currentUser.getId().equals(id))) {
+                throw new AccessDeniedException("Access denied!");
+            }
+        }
+
+        return userRepository.findById(id)
                 .orElseThrow(() -> new UserNotFoundException("User not found with id: " + id));
-        return new UserResponse(user.getId(), user.getEmail(), user.getUsername(), user.getCreatedAt());
     }
 
     public void delete(Long id) {
+        if (!(userRepository.existsById(id))) throw new UserNotFoundException("User not found with id: " + id);
+
         userRepository.deleteById(id);
+    }
+
+    public boolean isAdmin(User user) {
+        return user.getRole().equals(Role.ADMIN);
     }
 }
