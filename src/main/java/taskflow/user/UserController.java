@@ -5,7 +5,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.AccessDeniedException;
-import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 
@@ -23,19 +23,15 @@ public class UserController {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public UserResponse create(@Valid @RequestBody CreateUserRequest request) {
-        return userService.create(request);
+        User user = userService.create(request);
+        return UserResponse.from(user);
     }
 
     @GetMapping("/{id}")
-    public UserResponse findById(@PathVariable Long id) throws AccessDeniedException {
-        UserPrincipal userPrincipal = (UserPrincipal) SecurityContextHolder.getContext().getAuthentication().getPrincipal();
-        Long receivedId = userPrincipal.getUser().getId();
-
-        if (!(receivedId.equals(id))) {
-            if (userPrincipal.getAuthorities().stream().noneMatch(grantedAuthority -> grantedAuthority.getAuthority().equals("ROLE_ADMIN")))
-                throw new AccessDeniedException("Access denied!");
-        }
-        return userService.findById(id);
+    @ResponseStatus(HttpStatus.OK)
+    public UserResponse findById(@PathVariable Long id, @AuthenticationPrincipal UserPrincipal principal) throws AccessDeniedException {
+        User user = userService.findById(id, principal.getUser());
+        return UserResponse.from(user);
     }
 
     @DeleteMapping("/{id}")

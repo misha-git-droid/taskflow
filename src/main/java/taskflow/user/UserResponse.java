@@ -8,4 +8,7 @@ public record UserResponse(
         String username,
         Instant createdAt
 ) {
+    public static UserResponse from(User user) {
+        return new UserResponse(user.getId(), user.getEmail(), user.getUsername(), user.getCreatedAt());
+    }
 }
